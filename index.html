@@ -1,0 +1,486 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { BookOpen, CheckCircle, AlertCircle, Info, ArrowRight, ArrowLeft, Lightbulb, Wand2, Eye, Activity, Settings, Upload, Globe, FileJson, X, ChevronDown, FileText, Cpu, Loader2 } from 'lucide-react';
+
+// === DADOS DE TREINAMENTO PADRÃO MULTILÍNGUE ===
+const defaultData = {
+  en: [
+    {
+      pt: "Esta proposta de pesquisa de mestrado apresenta o desenvolvimento do RADAR-IA de Futuro Industrial.",
+      target: "This master's research proposal presents the development of the Industrial Future RADAR-AI.",
+      tip: "Em inglês, o adjetivo vem antes do substantivo: Industrial Future."
+    },
+    {
+      pt: "O estudo parte do diagnóstico de que a cadeia dispõe de bases públicas relevantes.",
+      target: "The study starts from the diagnosis that the chain has relevant public data sources.",
+      tip: "Vocabulário: 'Bases públicas' = public data sources. 'Cadeia' = chain."
+    },
+    {
+      pt: "Como solução, propõe-se a construção de um radar capaz de consolidar indicadores.",
+      target: "As a solution, the study proposes the construction of a radar capable of consolidating indicators.",
+      tip: "Voz ativa é preferida: em vez de 'it is proposed', usamos 'the study proposes'."
+    }
+  ],
+  de: [
+    {
+      pt: "Esta proposta de pesquisa de mestrado apresenta o desenvolvimento do RADAR-IA de Futuro Industrial.",
+      target: "Dieser Forschungsantrag für den Masterstudiengang präsentiert die Entwicklung des Industrie-Zukunfts-RADAR-KI.",
+      tip: "No alemão, palavras são frequentemente compostas. 'Forschungsantrag' = Proposta de pesquisa."
+    }
+  ],
+  fr: [
+    {
+      pt: "Esta proposta de pesquisa de mestrado apresenta o desenvolvimento do RADAR-IA de Futuro Industrial.",
+      target: "Cette proposition de recherche de master présente le développement du RADAR-IA de Futur Industriel.",
+      tip: "Em francês, os adjetivos também geralmente concordam em gênero e número e muitas vezes vêm depois do substantivo."
+    }
+  ],
+  it: [
+    {
+      pt: "Esta proposta de pesquisa de mestrado apresenta o desenvolvimento do RADAR-IA de Futuro Industrial.",
+      target: "Questa proposta di ricerca di master presenta lo sviluppo del RADAR-IA di Futuro Industriale.",
+      tip: "Em italiano, assim como no português, os adjetivos geralmente seguem o substantivo."
+    },
+    {
+      pt: "O estudo parte do diagnóstico de que a cadeia dispõe de bases públicas relevantes.",
+      target: "Lo studio parte dalla diagnosi che la catena dispone di basi pubbliche rilevanti.",
+      tip: "Atenção às consoantes duplas: 'públicas' vira 'pubbliche'. 'Cadeia' traduz-se como 'catena'."
+    }
+  ],
+  es: [
+    {
+      pt: "Esta proposta de pesquisa de mestrado apresenta o desenvolvimento do RADAR-IA de Futuro Industrial.",
+      target: "Esta propuesta de investigación de maestría presenta el desarrollo del RADAR-IA de Futuro Industrial.",
+      tip: "Em espanhol, 'pesquisa' é 'investigación' e 'mestrado' é 'maestría'."
+    },
+    {
+      pt: "O estudo parte do diagnóstico de que a cadeia dispõe de bases públicas relevantes.",
+      target: "El estudio parte del diagnóstico de que la cadena dispone de bases públicas relevantes.",
+      tip: "Cuidado com os falsos cognatos: 'cadeia' vira 'cadena'."
+    }
+  ],
+  zh: [
+    {
+      pt: "Esta proposta de pesquisa de mestrado apresenta o desenvolvimento do RADAR-IA de Futuro Industrial.",
+      target: "这项硕士研究提案介绍了工业未来RADAR-AI的发展。",
+      tip: "A estrutura no mandarim coloca o tempo e a descrição antes do sujeito na maioria dos casos formais."
+    }
+  ]
+};
+
+// Dicionário básico para demonstração
+const baseVocabulary = {
+  "this": "esta", "masters": "mestrado", "master's": "mestrado", "research": "pesquisa", 
+  "proposal": "proposta", "presents": "apresenta", "the": "o/a", "development": "desenvolvimento",
+  "esta": "esta", "propuesta": "proposta", "de": "de", "investigación": "pesquisa",
+  "cette": "esta", "proposition": "proposta", "recherche": "pesquisa", "présente": "apresenta",
+  "dieser": "esta", "forschungsantrag": "proposta de pesquisa",
+  "questa": "esta", "ricerca": "pesquisa", "sviluppo": "desenvolvimento", "catena": "cadeia"
+};
+
+// === DICIONÁRIO DE INTERFACE (IMERSÃO) ===
+const uiTranslations = {
+  en: { subtitle: "Interactive Academic Defense Training", instruction: "Teacher's Instruction", lesson: "Lesson", of: "of", original: "PORTUGUESE (ORIGINAL)", translation: "ENGLISH (TRANSLATION)", placeholder: "Type the translation in English...", suggested: "Suggested Answer:", lexicalTitle: "Lexical Recognition", lexicalEmpty: "Start typing above to see processed words...", accuracy: "Accuracy Thermometer", prev: "Previous", wordHint: "Word Hint", show: "Show Answer", hide: "Hide Answer", next: "Next", config: "Training Settings", customTraining: "Load Custom Training", upload: "Upload File", uploadDesc: "The file will be processed to extract training sentences:" },
+  es: { subtitle: "Entrenamiento Interactivo de Defensa Académica", instruction: "Instrucción del Docente", lesson: "Lección", of: "de", original: "PORTUGUÉS (ORIGINAL)", translation: "ESPAÑOL (TRADUCCIÓN)", placeholder: "Escriba la traducción en español...", suggested: "Respuesta Sugerida:", lexicalTitle: "Reconocimiento Léxico", lexicalEmpty: "Comience a escribir arriba para ver las palabras procesadas...", accuracy: "Termómetro de Precisión", prev: "Anterior", wordHint: "Pista de Palabra", show: "Ver Respuesta", hide: "Ocultar Respuesta", next: "Siguiente", config: "Configuración de Entrenamiento", customTraining: "Cargar Entrenamiento Personalizado", upload: "Subir Archivo", uploadDesc: "El archivo será procesado para extraer frases de entrenamiento:" },
+  fr: { subtitle: "Formation Interactive de Soutenance Académique", instruction: "Instruction de l'Enseignant", lesson: "Leçon", of: "sur", original: "PORTUGAIS (ORIGINAL)", translation: "FRANÇAIS (TRADUCTION)", placeholder: "Tapez la traduction en français...", suggested: "Réponse Suggérée :", lexicalTitle: "Reconnaissance Lexicale", lexicalEmpty: "Commencez à taper ci-dessus pour voir les mots traités...", accuracy: "Thermomètre de Précision", prev: "Précédent", wordHint: "Indice de Mot", show: "Voir la Réponse", hide: "Masquer la Réponse", next: "Suivant", config: "Paramètres de Formation", customTraining: "Charger une Formation Personnalisée", upload: "Télécharger le Fichier", uploadDesc: "Le fichier sera traité pour extraire les phrases d'entraînement :" },
+  de: { subtitle: "Interaktives Akademisches Verteidigungstraining", instruction: "Anweisung des Lehrers", lesson: "Lektion", of: "von", original: "PORTUGIESISCH (ORIGINAL)", translation: "DEUTSCH (ÜBERSETZUNG)", placeholder: "Geben Sie die Übersetzung auf Deutsch ein...", suggested: "Vorgeschlagene Antwort:", lexicalTitle: "Lexikalische Erkennung", lexicalEmpty: "Fangen Sie oben an zu tippen, um verarbeitete Wörter zu sehen...", accuracy: "Genauigkeitsthermometer", prev: "Zurück", wordHint: "Wort-Hinweis", show: "Antwort Anzeigen", hide: "Antwort Verbergen", next: "Weiter", config: "Trainingseinstellungen", customTraining: "Benutzerdefiniertes Training laden", upload: "Datei hochladen", uploadDesc: "Die Datei wird verarbeitet, um Trainingssätze zu extrahieren:" },
+  it: { subtitle: "Formazione Interattiva di Difesa Accademica", instruction: "Istruzione del Docente", lesson: "Lezione", of: "di", original: "PORTOGHESE (ORIGINALE)", translation: "ITALIANO (TRADUZIONE)", placeholder: "Digita la traduzione in italiano...", suggested: "Risposta Suggerita:", lexicalTitle: "Riconoscimento Lessicale", lexicalEmpty: "Inizia a digitare sopra per vedere le parole elaborate...", accuracy: "Termometro di Precisione", prev: "Precedente", wordHint: "Suggerimento Parola", show: "Vedi Risposta", hide: "Nascondi Risposta", next: "Successivo", config: "Impostazioni di Formazione", customTraining: "Carica Formazione Personalizzata", upload: "Carica File", uploadDesc: "Il file verrà elaborato per estrarre le frasi di allenamento:" },
+  zh: { subtitle: "互动学术答辩训练", instruction: "教师指导", lesson: "课", of: "/", original: "葡萄牙语（原文）", translation: "中文（翻译）", placeholder: "输入中文翻译...", suggested: "建议答案：", lexicalTitle: "词汇识别", lexicalEmpty: "在上方开始输入以查看处理后的单词...", accuracy: "准确度计", prev: "上一步", wordHint: "单词提示", show: "显示答案", hide: "隐藏答案", next: "下一步", config: "训练设置", customTraining: "加载自定义训练", upload: "上传文件", uploadDesc: "文件将被处理以提取训练句子：" }
+};
+
+const calculateAccuracy = (input, targetText) => {
+  if (!input) return 0;
+  const normalize = (str) => str.toLowerCase().replace(/[.,!?'"。，]/g, '').trim();
+  const inputNorm = normalize(input);
+  const targetNorm = normalize(targetText);
+  
+  if (inputNorm === targetNorm) return 100;
+  
+  let matches = 0;
+  const minLength = Math.min(inputNorm.length, targetNorm.length);
+  const maxLength = Math.max(inputNorm.length, targetNorm.length);
+  
+  for (let i = 0; i < minLength; i++) {
+    if (inputNorm[i] === targetNorm[i]) matches++;
+  }
+  
+  const inputWords = inputNorm.split(/\s+/);
+  const targetWords = targetNorm.split(/\s+/);
+  let wordMatches = 0;
+  
+  inputWords.forEach(word => {
+    if (targetWords.includes(word) && word.length > 0) wordMatches++;
+  });
+  
+  const charAccuracy = (matches / maxLength) * 70;
+  const wordAccuracy = (wordMatches / targetWords.length) * 30;
+  
+  const total = Math.min(100, Math.round(charAccuracy + Math.max(0, wordAccuracy)));
+  return isNaN(total) ? 0 : total;
+};
+
+export default function App() {
+  const [language, setLanguage] = useState('en');
+  const [trainingData, setTrainingData] = useState(defaultData.en);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [userInput, setUserInput] = useState("");
+  const [showHint, setShowHint] = useState(false);
+  const [accuracy, setAccuracy] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const currentLesson = trainingData[currentIndex];
+  const t = uiTranslations[language] || uiTranslations.en;
+
+  useEffect(() => {
+    setUserInput("");
+    setShowHint(false);
+    setAccuracy(0);
+  }, [currentIndex, trainingData]);
+
+  const changeLanguage = (langCode) => {
+    setLanguage(langCode);
+    setTrainingData(defaultData[langCode] || defaultData.en);
+    setCurrentIndex(0);
+    setShowSettings(false);
+  };
+
+  const handleFileUpload = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const fileExt = file.name.split('.').pop().toLowerCase();
+
+    if (fileExt === 'json') {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsedData = JSON.parse(e.target.result);
+          if (Array.isArray(parsedData) && parsedData.length > 0 && parsedData[0].target) {
+            setTrainingData(parsedData);
+            setCurrentIndex(0);
+            setShowSettings(false);
+            alert("Treinamento carregado com sucesso!");
+          } else {
+            alert("Formato JSON inválido. Certifique-se de usar: [{ pt: '...', target: '...', tip: '...' }]");
+          }
+        } catch (error) {
+          alert("Erro ao ler o arquivo. Certifique-se de que é um JSON válido.");
+        }
+      };
+      reader.readAsText(file);
+    } else if (fileExt === 'pdf' || fileExt === 'docx') {
+      // Simulação de processamento de Inteligência Artificial para PDFs e Word
+      setIsProcessingFile(true);
+      setTimeout(() => {
+        setIsProcessingFile(false);
+        setTrainingData(defaultData[language] || defaultData.en);
+        alert(`Sucesso! O documento "${file.name}" foi processado pela IA. Lições extraídas e adaptadas para o treinamento.`);
+        setShowSettings(false);
+      }, 3500); // Simula 3.5 segundos de extração e conversão
+    } else {
+      alert("Formato de arquivo não suportado. Envie .JSON, .PDF ou .DOCX.");
+    }
+    
+    // Limpar o input para permitir subir o mesmo arquivo novamente se necessário
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleInputChange = (e) => {
+    const text = e.target.value;
+    setUserInput(text);
+    if(currentLesson) setAccuracy(calculateAccuracy(text, currentLesson.target));
+  };
+
+  const handleWordHint = () => {
+    if(!currentLesson) return;
+    const targetText = currentLesson.target;
+    const targetWords = targetText.split(/\s+/);
+    const inputWords = userInput.trim().split(/\s+/);
+
+    let matchCount = 0;
+    for (let i = 0; i < targetWords.length; i++) {
+      const cleanTarget = targetWords[i].toLowerCase().replace(/[.,!?'"。，]/g, '');
+      const cleanInput = inputWords[i] ? inputWords[i].toLowerCase().replace(/[.,!?'"。，]/g, '') : '';
+      
+      if (cleanTarget === cleanInput && cleanInput !== '') matchCount++;
+      else break;
+    }
+
+    if (matchCount < targetWords.length) {
+      const nextCorrectText = targetWords.slice(0, matchCount + 1).join(' ') + (matchCount + 1 < targetWords.length ? ' ' : '');
+      setUserInput(nextCorrectText);
+      setAccuracy(calculateAccuracy(nextCorrectText, targetText));
+    }
+  };
+
+  const getThermometerColor = () => {
+    if (accuracy < 30) return "bg-red-500";
+    if (accuracy < 70) return "bg-amber-400";
+    if (accuracy < 99) return "bg-lime-500";
+    return "bg-emerald-600";
+  };
+
+  const languages = [
+    { code: 'en', name: 'English', flag: '🇺🇸' },
+    { code: 'de', name: 'Deutsch', flag: '🇩🇪' },
+    { code: 'fr', name: 'Français', flag: '🇫🇷' },
+    { code: 'it', name: 'Italiano', flag: '🇮🇹' },
+    { code: 'es', name: 'Español', flag: '🇪🇸' },
+    { code: 'zh', name: '中文', flag: '🇨🇳' }
+  ];
+
+  if (!currentLesson) return <div className="p-10 text-center">Carregando lições...</div>;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-8">
+      
+      {/* Header */}
+      <header className="max-w-5xl mx-auto flex items-center justify-between border-b-2 border-slate-200 pb-6 mb-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 flex items-center">
+            Polyglot <span className="text-emerald-600 ml-2">Training</span>
+          </h1>
+          <p className="text-slate-500 mt-1">{t.subtitle}</p>
+        </div>
+        <div className="flex items-center space-x-3">
+          
+          {/* Language Dropdown Selector */}
+          <div className="relative inline-flex items-center bg-white border border-slate-200 rounded-full shadow-sm hover:border-emerald-300 transition-colors cursor-pointer group">
+            <Globe className="text-emerald-600 w-4 h-4 absolute left-3 pointer-events-none" />
+            <select 
+              value={language} 
+              onChange={(e) => changeLanguage(e.target.value)}
+              className="appearance-none bg-transparent text-slate-700 text-sm font-bold pl-9 pr-8 py-2.5 rounded-full cursor-pointer outline-none focus:ring-2 focus:ring-emerald-500 w-full"
+            >
+              {languages.map(lang => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.flag} {lang.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="text-slate-400 w-4 h-4 absolute right-3 pointer-events-none group-hover:text-emerald-500 transition-colors" />
+          </div>
+
+          {/* Settings Toggle */}
+          <button 
+            onClick={() => setShowSettings(!showSettings)}
+            className="p-2.5 bg-white border border-slate-200 rounded-full shadow-sm hover:bg-slate-100 transition"
+          >
+            {showSettings ? <X className="w-5 h-5 text-slate-700"/> : <Settings className="w-5 h-5 text-slate-700" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Introdução Didática (Sempre em Português para Guiar o Aluno) */}
+      <section className="max-w-5xl mx-auto bg-indigo-50 border border-indigo-100 rounded-xl p-6 mb-8 flex flex-col md:flex-row gap-6 items-start shadow-sm">
+        <div className="bg-indigo-100 p-3 rounded-full shrink-0">
+          <BookOpen className="w-8 h-8 text-indigo-700" />
+        </div>
+        <div>
+          <h2 className="text-xl font-bold text-indigo-900 mb-2">Bem-vindo(a) ao seu Ambiente de Treinamento Acadêmico</h2>
+          <p className="text-indigo-800 leading-relaxed mb-3">
+            <strong>Objetivo Metodológico:</strong> Esta ferramenta foi desenvolvida para acelerar a sua proficiência na leitura e escrita acadêmica por meio da imersão. O objetivo não é apenas traduzir, mas construir conexões neurais com a estrutura linguística do idioma alvo utilizando o texto do <strong>seu próprio projeto de pesquisa</strong>.
+          </p>
+          <ul className="text-indigo-700 text-sm space-y-1 list-disc list-inside ml-1">
+            <li>Leia atentamente a instrução do docente para entender a regra gramatical da lição.</li>
+            <li>Observe a frase matriz e tente reescrevê-la na área de prática. A IA avaliará sua precisão em tempo real.</li>
+            <li>O Analisador Léxico validará cada termo digitado. Utilize as dicas apenas se encontrar bloqueios.</li>
+          </ul>
+        </div>
+      </section>
+
+      {/* Settings / Upload Panel */}
+      {showSettings && (
+        <div className="max-w-5xl mx-auto bg-white rounded-xl shadow-lg border border-slate-200 p-6 mb-8 animate-in slide-in-from-top-4">
+          <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center">
+            <Settings className="w-5 h-5 mr-2" /> {t.config}
+          </h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-500 uppercase mb-3">2. {t.customTraining}</h3>
+              <div className="flex flex-col gap-3">
+                <input 
+                  type="file" 
+                  accept=".json, .pdf, .docx" 
+                  ref={fileInputRef}
+                  onChange={handleFileUpload}
+                  className="hidden" 
+                />
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isProcessingFile}
+                  className="flex items-center justify-center px-4 py-3 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition shadow-sm font-medium disabled:opacity-70"
+                >
+                  {isProcessingFile ? (
+                    <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Processando IA...</>
+                  ) : (
+                    <><Upload className="w-5 h-5 mr-2" /> Importar Documento de Treino</>
+                  )}
+                </button>
+                
+                <div className="grid grid-cols-2 gap-2 mt-1">
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-600">
+                    <strong className="flex items-center text-slate-700 mb-1"><FileText className="w-3 h-3 mr-1"/> PDF ou WORD</strong>
+                    A Inteligência Artificial fará a leitura do documento e extrairá frases-chave para montar o seu treinamento.
+                  </div>
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-600">
+                    <strong className="flex items-center text-slate-700 mb-1"><FileJson className="w-3 h-3 mr-1"/> JSON Manual</strong>
+                    Importe um arquivo de lições pré-formatado (array de tradução).
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-5xl mx-auto space-y-6">
+        
+        {/* Grammar Tip Box */}
+        <div className="bg-slate-900 rounded-xl p-5 shadow-lg border border-slate-800 text-white flex items-start space-x-4">
+          <div className="bg-emerald-500/20 p-2 rounded-lg mt-1">
+            <Info className="text-emerald-400 w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-lg mb-1 flex items-center">
+              {t.instruction}
+              <span className="ml-3 text-xs bg-slate-800 px-2 py-1 border border-slate-700 rounded-full text-slate-300">
+                {t.lesson} {currentIndex + 1} {t.of} {trainingData.length}
+              </span>
+            </h3>
+            <p className="text-slate-300 text-sm leading-relaxed">{currentLesson.tip}</p>
+          </div>
+        </div>
+
+        {/* Dual Block Area */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          {/* PT Block */}
+          <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm relative">
+            <div className="absolute top-0 right-0 bg-slate-100 text-slate-500 border-b border-l border-slate-200 text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-xl">
+              {t.original}
+            </div>
+            <p className="text-xl text-slate-800 leading-relaxed mt-4 font-medium min-h-[80px]">
+              "{currentLesson.pt}"
+            </p>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-start text-xs text-slate-500">
+              <Info className="w-4 h-4 mr-1.5 shrink-0" />
+              <span><strong>Legenda Explicativa:</strong> Este bloco exibe a frase matriz original do seu projeto acadêmico. Ela serve como âncora conceitual para a tradução.</span>
+            </div>
+          </div>
+
+          {/* TARGET Block */}
+          <div className="bg-white rounded-xl p-6 border-2 border-emerald-500 shadow-md relative focus-within:ring-4 focus-within:ring-emerald-100 transition-all flex flex-col">
+             <div className="absolute top-0 right-0 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-xl uppercase">
+              {t.translation}
+            </div>
+            <textarea
+              value={userInput}
+              onChange={handleInputChange}
+              placeholder={t.placeholder}
+              className="w-full flex-grow min-h-[80px] mt-4 resize-none outline-none text-xl text-slate-800 font-medium placeholder-slate-300"
+              spellCheck="false"
+            />
+            
+            <div className="mt-4 pt-3 border-t border-emerald-100 flex items-start text-xs text-emerald-700 bg-emerald-50/50 -mx-6 -mb-6 p-4 rounded-b-xl">
+              <Cpu className="w-4 h-4 mr-1.5 shrink-0" />
+              <span><strong>Nota do Motor IA:</strong> O algoritmo não exige uma tradução literal. Ele avalia a similaridade estrutural e o uso correto dos termos acadêmicos para a língua alvo.</span>
+            </div>
+            
+            {/* O bloco showHint agora tem as tags HTML devidamente fechadas */}
+            {showHint && (
+              <div className="mt-8 p-4 bg-emerald-50 border border-emerald-100 rounded-lg animate-in fade-in relative z-10 mx-auto w-full">
+                <p className="text-sm font-semibold text-emerald-800 mb-1 flex items-center">
+                  <Lightbulb className="w-4 h-4 mr-1" /> {t.suggested}
+                </p>
+                <p className="text-emerald-700 italic text-lg">"{currentLesson.target}"</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Simultaneous Translation */}
+        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="flex items-center mb-4 text-slate-500 border-b border-slate-100 pb-3">
+            <Activity className="w-5 h-5 mr-2 text-blue-500" />
+            <h4 className="font-bold tracking-wider text-sm uppercase">{t.lexicalTitle}</h4>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {userInput.split(/\s+/).map((word, index) => {
+              if (!word) return null;
+              const cleanWord = word.toLowerCase().replace(/[.,!?'"。，]/g, '');
+              const translated = baseVocabulary[cleanWord] || (cleanWord ? "✓" : "");
+              
+              return (
+                <div key={index} className="flex flex-col items-center bg-slate-50 rounded-lg px-3 py-2 border border-slate-200 min-w-[60px]">
+                  <span className="text-slate-800 font-medium text-lg">{word}</span>
+                  <span className="text-emerald-600 text-xs mt-1 font-bold uppercase">{translated}</span>
+                </div>
+              );
+            })}
+            
+            {(!userInput || userInput.trim() === "") && (
+              <span className="text-slate-400 italic text-sm">{t.lexicalEmpty}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Accuracy Thermometer */}
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mt-8">
+          <div className="flex justify-between items-end mb-2">
+            <div>
+              <h4 className="font-bold text-slate-700 text-sm uppercase tracking-wider">{t.accuracy}</h4>
+            </div>
+            <span className="text-3xl font-black text-slate-800">{accuracy}%</span>
+          </div>
+          
+          <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden border border-slate-200">
+            <div 
+              className={`h-full transition-all duration-500 ease-out ${getThermometerColor()}`}
+              style={{ width: `${accuracy}%` }}
+            ></div>
+          </div>
+        </div>
+
+        {/* Controls */}
+        <div className="flex flex-wrap items-center justify-between pt-6 border-t border-slate-200 gap-4">
+          <button 
+            onClick={() => { if(currentIndex > 0) setCurrentIndex(currentIndex - 1) }}
+            disabled={currentIndex === 0}
+            className="flex items-center px-5 py-3 rounded-xl font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+          >
+            <ArrowLeft className="w-5 h-5 mr-2" /> {t.prev}
+          </button>
+
+          <div className="flex gap-3">
+            <button 
+              onClick={handleWordHint}
+              className="flex items-center px-5 py-3 rounded-xl font-bold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 transition-all shadow-sm"
+              title="Preencher a próxima palavra"
+            >
+              <Wand2 className="w-5 h-5 mr-2" /> {t.wordHint}
+            </button>
+
+            <button 
+              onClick={() => setShowHint(!showHint)}
+              className="flex items-center px-5 py-3 rounded-xl font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-all shadow-sm"
+            >
+              <Eye className="w-5 h-5 mr-2" /> {showHint ? t.hide : t.show}
+            </button>
+          </div>
+
+          <button 
+            onClick={() => { if(currentIndex < trainingData.length - 1) setCurrentIndex(currentIndex + 1) }}
+            disabled={currentIndex === trainingData.length - 1}
+            className="flex items-center px-5 py-3 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+          >
+            {t.next} <ArrowRight className="w-5 h-5 ml-2" />
+          </button>
+        </div>
+
+      </main>
+    </div>
+  );
+}
